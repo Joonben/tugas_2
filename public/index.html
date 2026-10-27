@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventaris Barang</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Inventaris Barang - Versi 1.0.0</h1>
+    <p class="sub">Dilayani oleh: <span id="host">memuat…</span></p>
+  </header>
+
+  <main>
+    <section class="stats" aria-label="Ringkasan">
+      <div class="stat"><span class="stat-label">Jumlah barang</span><strong id="stat-barang">0</strong></div>
+      <div class="stat"><span class="stat-label">Total unit stok</span><strong id="stat-stok">0</strong></div>
+      <div class="stat"><span class="stat-label">Jumlah kategori</span><strong id="stat-kategori">0</strong></div>
+    </section>
+
+    <section class="toolbar">
+      <input id="cari" type="search" placeholder="Cari nama atau kode barang" aria-label="Cari barang">
+      <select id="filter-kategori" aria-label="Filter kategori">
+        <option value="">Semua kategori</option>
+      </select>
+      <button id="btn-tambah" class="btn primary" type="button">Tambah barang</button>
+    </section>
+
+    <section class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th><th>Nama barang</th><th>Kategori</th>
+            <th class="num">Stok</th><th class="num">Harga</th><th>Lokasi</th><th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tabel-barang"></tbody>
+      </table>
+      <p id="kosong" class="empty" hidden>Belum ada barang yang cocok. Klik “Tambah barang” untuk menambahkan.</p>
+    </section>
+  </main>
+
+  <dialog id="modal">
+    <form id="form-barang" novalidate>
+      <h2 id="modal-judul">Tambah barang</h2>
+      <input type="hidden" id="f-id">
+      <label>Kode barang <input id="f-kode" maxlength="30" required></label>
+      <label>Nama barang <input id="f-nama" maxlength="150" required></label>
+      <label>Kategori <input id="f-kategori" maxlength="100" required></label>
+      <div class="row">
+        <label>Jumlah stok <input id="f-stok" type="number" min="0" step="1" required></label>
+        <label>Harga (Rp) <input id="f-harga" type="number" min="0" step="any" value="0"></label>
+      </div>
+      <label>Lokasi penyimpanan <input id="f-lokasi" maxlength="150"></label>
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" id="btn-batal" class="btn">Batal</button>
+        <button type="submit" class="btn primary">Simpan barang</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

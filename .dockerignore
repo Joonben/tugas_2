@@ -1,0 +1,8 @@
+node_modules
+.git
+.env*
+*.md
+compose.yaml
+compose.local.yaml
+sql
+.local-db-password

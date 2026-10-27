@@ -1,0 +1,74 @@
+# Untuk: docker stack deploy -c compose.yaml inventaris
+# Sebelum deploy (di manager): buat network app_net, secret, dan label node db=true.
+services:
+  web:
+    image: DOCKERHUB_USER/inventaris-app:1.0.0   # GANTI dengan username Docker Hub Anda
+    environment:
+      PORT: "3000"
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: inventaris_db
+      DB_USER: inventaris_app
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    ports:
+      - { target: 3000, published: 80, protocol: tcp, mode: ingress }
+    networks: [app_net]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    stop_grace_period: 20s
+    deploy:
+      replicas: 3
+      max_replicas_per_node: 2
+      restart_policy: { condition: on-failure, delay: 5s, max_attempts: 3, window: 120s }
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+        monitor: 30s
+      rollback_config: { parallelism: 1, order: stop-first }
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      DB_USER: inventaris_app
+    secrets: [db_root_password, db_password]
+    configs:
+      - { source: init_sql, target: /docker-entrypoint-initdb.d/01-init.sql }
+      - { source: init_user, target: /docker-entrypoint-initdb.d/02-create-user.sh }
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks: [app_net]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$(cat /run/secrets/db_root_password)\" --silent"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    deploy:
+      replicas: 1   # JANGAN dinaikkan: MySQL tidak mereplikasi dirinya sendiri
+      placement:
+        constraints: [node.labels.db == true]
+      restart_policy: { condition: on-failure, delay: 5s, max_attempts: 3, window: 120s }
+
+networks:
+  app_net:
+    external: true
+
+volumes:
+  mysql_data:
+
+secrets:
+  db_password: { external: true }
+  db_root_password: { external: true }
+
+configs:
+  init_sql: { file: ./sql/init.sql }
+  init_user: { file: ./sql/02-create-user.sh }

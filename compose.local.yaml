@@ -1,0 +1,28 @@
+# Hanya untuk tes lokal dengan: docker compose -f compose.local.yaml up --build
+# Password di bawah hanya untuk lokal; ganti sesuai keinginan Anda.
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root_lokal_ganti_sendiri
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      DB_USER: inventaris_app
+    volumes:
+      - mysql_local:/var/lib/mysql
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./sql/02-create-user.sh:/docker-entrypoint-initdb.d/02-create-user.sh:ro
+      - ./.local-db-password:/run/secrets/db_password:ro
+  web:
+    build: .
+    environment:
+      DB_HOST: db
+      DB_NAME: inventaris_db
+      DB_USER: inventaris_app
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    volumes:
+      - ./.local-db-password:/run/secrets/db_password:ro
+    ports: ["3000:3000"]
+    depends_on: [db]
+    restart: on-failure
+volumes:
+  mysql_local:

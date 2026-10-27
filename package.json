@@ -1,0 +1,9 @@
+{
+  "name": "inventaris-app",
+  "version": "1.0.0",
+  "description": "Aplikasi inventaris barang (Express + MySQL) untuk Docker Swarm",
+  "main": "src/app.js",
+  "scripts": { "start": "node src/app.js" },
+  "engines": { "node": ">=20" },
+  "license": "ISC"
+}
