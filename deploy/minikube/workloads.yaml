@@ -1,0 +1,142 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: inventaris
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: inventaris
+spec:
+  clusterIP: None
+  selector:
+    app: mysql
+  ports:
+    - name: mysql
+      port: 3306
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  namespace: inventaris
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD_FILE
+              value: /run/secrets/mysql/root-password
+            - name: DB_PASSWORD_FILE
+              value: /run/secrets/mysql/app-password
+            - name: DB_USER
+              value: inventaris_app
+          readinessProbe:
+            exec:
+              command: ["mysqladmin", "--protocol=tcp", "-h", "127.0.0.1", "ping", "--silent"]
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+            - name: db-secret
+              mountPath: /run/secrets/mysql
+              readOnly: true
+      volumes:
+        - name: init
+          configMap:
+            name: mysql-init
+        - name: db-secret
+          secret:
+            secretName: mysql-passwords
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventaris-web
+  namespace: inventaris
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inventaris-web
+  template:
+    metadata:
+      labels:
+        app: inventaris-web
+    spec:
+      containers:
+        - name: web
+          image: rphlfelio/inventaris-app:2.0.0
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: DB_HOST
+              value: mysql
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_NAME
+              value: inventaris_db
+            - name: DB_USER
+              value: inventaris_app
+            - name: DB_PASSWORD_FILE
+              value: /run/secrets/mysql/app-password
+          readinessProbe:
+            exec:
+              command:
+                - node
+                - -e
+                - >-
+                  fetch('http://127.0.0.1:3000/api/health')
+                  .then(r => r.json())
+                  .then(r => process.exit(r.database === 'up' ? 0 : 1))
+                  .catch(() => process.exit(1))
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: db-secret
+              mountPath: /run/secrets/mysql
+              readOnly: true
+      volumes:
+        - name: db-secret
+          secret:
+            secretName: mysql-passwords
+            items:
+              - key: app-password
+                path: app-password
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventaris-web
+  namespace: inventaris
+spec:
+  selector:
+    app: inventaris-web
+  ports:
+    - port: 3000
+      targetPort: http
