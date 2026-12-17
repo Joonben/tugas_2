@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: inventaris}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: inventaris}
+  template:
+    metadata:
+      labels: {app: inventaris}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: web
+          image: rphlfelio/inventaris-app:2.0.0@sha256:98142bb8ad052f13ca48ad0892def14f4cb7b0f2f06f4726258094ecf5416e2a
+          ports: [{containerPort: 3000}]
+          env:
+            - {name: DB_HOST, value: mysql}
+            - {name: DB_NAME, value: inventaris_db}
+            - {name: DB_USER, value: inventaris}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: db, key: password}
+          readinessProbe:
+            httpGet: {path: /api/barang/ringkasan, port: 3000}
+            timeoutSeconds: 6
+          livenessProbe:
+            httpGet: {path: /api/health, port: 3000}
+            timeoutSeconds: 10
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata: {name: inventaris}
+spec:
+  type: NodePort
+  selector: {app: inventaris}
+  ports: [{port: 80, targetPort: 3000, nodePort: 30080}]
