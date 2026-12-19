@@ -1,0 +1,20 @@
+backend:
+  name: github
+  repo: Joonben/tugas_2
+  branch: main
+
+media_folder: "public/images/uploads"
+public_folder: "/images/uploads"
+
+collections:
+  - name: site-content
+    label: Konten Situs
+    files:
+      - name: content
+        label: Konten Utama
+        file: public/data/content.json
+        fields:
+          - { label: "Judul Utama", name: "heroTitle", widget: "string" }
+          - { label: "Subjudul", name: "heroSubtitle", widget: "string" }
+          - { label: "Warna Aksen", name: "accentColor", widget: "string", pattern: ["^#[0-9A-Fa-f]{6}$", "Gunakan format HEX #RRGGBB"] }
+          - { label: "Email Kontak", name: "contactEmail", widget: "string", required: false }

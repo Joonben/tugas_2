@@ -9,6 +9,7 @@ const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '10kb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use('/admin', express.static(path.join(__dirname, '..', 'admin')));
 
 app.use('/api/health', healthRoutes);
 app.use('/api/barang', barangRoutes);

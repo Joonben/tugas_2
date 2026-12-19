@@ -1,6 +1,29 @@
 const $ = (id) => document.getElementById(id);
 const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 
+async function loadSiteContent() {
+  try {
+    const response = await fetch('./data/content.json', { cache: 'no-store' });
+    if (!response.ok) return;
+
+    const content = await response.json();
+    if (!content || typeof content !== 'object') return;
+
+    ['heroTitle', 'heroSubtitle'].forEach((field) => {
+      if (typeof content[field] !== 'string') return;
+      document.querySelectorAll(`[data-field="${field}"]`).forEach((element) => {
+        element.textContent = content[field];
+      });
+    });
+
+    if (typeof content.accentColor === 'string' && /^#[0-9A-Fa-f]{6}$/.test(content.accentColor)) {
+      document.documentElement.style.setProperty('--accent', content.accentColor);
+    }
+  } catch (_) {
+    // Konten fallback bawaan HTML/CSS tetap digunakan jika fetch gagal.
+  }
+}
+
 // ---------- Utilitas ----------
 function showToast(pesan, tipe = 'success') {
   const el = document.createElement('div');
@@ -176,6 +199,7 @@ $('btn-tambah').addEventListener('click', () => bukaModal());
 $('btn-batal').addEventListener('click', () => $('modal').close());
 $('form-barang').addEventListener('submit', simpanBarang);
 
+loadSiteContent();
 loadHost();
 loadRingkasan();
 loadBarang();

@@ -12,6 +12,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
 COPY public ./public
+COPY admin ./admin
 # Jalankan sebagai non-root
 USER node
 EXPOSE 3000
